@@ -1,21 +1,60 @@
-# Lib CRC-16 Modbus
+# CRC Lib
 
-Biblioteca simples em C para calcular CRC-16 no padrão Modbus.
+Biblioteca simples em C para cálculo de CRC.
+
+Esta versão contém:
+
+- `crc16_modbus`: cálculo de CRC-16/Modbus.
+- `crc8`: cálculo de CRC-8 simples, com polinômio `0x07`.
+- `crc16_low_byte`: retorna o byte baixo de um CRC-16.
+- `crc16_high_byte`: retorna o byte alto de um CRC-16.
 
 ## Arquivos
 
-- `crc16.h`: cabeçalho da biblioteca.
-- `crc16.c`: implementação do cálculo de CRC.
-
-## Como usar
-
-Inclua o arquivo de cabeçalho no seu código:
-
-```c
-#include "crc16.h"
+```text
+crc16.c
+crc16.h
+README.md
 ```
 
-Exemplo de uso:
+## CRC-16/Modbus
+
+Configuração usada:
+
+- Polinômio: `0xA001`
+- Valor inicial: `0xFFFF`
+- CRC refletido: sim
+- Ordem comum de envio no Modbus RTU: byte baixo primeiro, byte alto depois
+
+Exemplo de mensagem:
+
+```text
+01 03 00 00 00 02
+```
+
+CRC esperado:
+
+```text
+0x0BC4
+Low byte:  0xC4
+High byte: 0x0B
+```
+
+## CRC-8
+
+Configuração usada:
+
+- Polinômio: `0x07`
+- Valor inicial: `0x00`
+- CRC refletido: não
+
+Para a string de teste padrão `123456789`, o CRC-8 esperado é:
+
+```text
+0xF4
+```
+
+## Exemplo de uso
 
 ```c
 #include <stdio.h>
@@ -24,44 +63,30 @@ Exemplo de uso:
 
 int main(void)
 {
-    uint8_t msg[] = {0x01, 0x03, 0x00, 0x00, 0x00, 0x02};
+    uint8_t modbus_msg[] = {0x01, 0x03, 0x00, 0x00, 0x00, 0x02};
+    uint16_t crc_modbus = crc16_modbus(modbus_msg, sizeof(modbus_msg));
 
-    uint16_t crc = crc16_modbus(msg, sizeof(msg));
+    printf("CRC-16/Modbus: 0x%04X\n", crc_modbus);
+    printf("Low byte:       0x%02X\n", crc16_low_byte(crc_modbus));
+    printf("High byte:      0x%02X\n", crc16_high_byte(crc_modbus));
 
-    printf("CRC: 0x%04X\n", crc);
-    printf("CRC Low:  0x%02X\n", crc & 0xFF);
-    printf("CRC High: 0x%02X\n", (crc >> 8) & 0xFF);
+    uint8_t test[] = "123456789";
+    uint8_t crc_8 = crc8(test, 9);
+
+    printf("CRC-8:          0x%02X\n", crc_8);
 
     return 0;
 }
 ```
 
-## Compilação
-
-Exemplo usando GCC:
+## Como compilar
 
 ```bash
 gcc main.c crc16.c -o teste_crc
 ```
 
-## Observação sobre ordem dos bytes
+## Observações
 
-No protocolo Modbus RTU, o CRC normalmente é transmitido em ordem:
-
-1. Byte baixo primeiro
-2. Byte alto depois
-
-Exemplo:
-
-```c
-uint8_t crc_low  = crc & 0xFF;
-uint8_t crc_high = (crc >> 8) & 0xFF;
-```
-
-## Parâmetros do CRC
-
-- Tipo: CRC-16/Modbus
-- Polinômio: `0xA001`
-- Valor inicial: `0xFFFF`
-- Entrada refletida: sim
-- Saída refletida: sim
+- A função `crc16_modbus` retorna apenas o valor calculado do CRC.
+- Para montar um frame Modbus RTU, envie primeiro o byte baixo e depois o byte alto.
+- As funções retornam o valor inicial do CRC caso o ponteiro de dados seja `NULL`.
